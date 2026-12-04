@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/clava-logo.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>أكاديمية CLAVA للجمباز</title>
+
+    <!-- NATIVE ANDROID BRIDGE SETUP -->
+    <script>
+      // تعريف الدالة فوراً لتكون جاهزة لاستدعاء الأندرويد
+      window.setAndroidToken = function(token) {
+        try {
+          console.log('Received Android Token in HTML:', token);
+          localStorage.setItem('android_fcm_token', token);
+          window.dispatchEvent(new Event('android-token-received'));
+        } catch(e) {
+          console.error('Error saving Android token:', e);
+        }
+      };
+    </script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./firebase-messaging-sw.js')
+          .then(function(registration) {
+            console.log('Service Worker Registered!', registration);
+          })
+          .catch(function(err) {
+            console.log('Service Worker registration failed: ', err);
+          });
+      }
+    </script>
+  </body>
+</html>

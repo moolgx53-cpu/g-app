@@ -1,0 +1,74 @@
+name: Publish In-App Update (GitHub Releases)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'رقم الإصدار الجديد (مثال: 1.0.1)'
+        required: true
+        type: string
+      notes:
+        description: 'وصف التحديث بالعربية للمستخدمين'
+        required: false
+        default: 'تحسينات في الأداء وإصلاح بعض الأخطاء.'
+        type: string
+      force_update:
+        description: 'إجبار المستخدم على التحديث (لا يمكن إغلاق النافذة)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-ota-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web app & OTA bundle
+        run: npm run bundle:ota
+
+      - name: Determine release tag & notes
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            RAW_VER="${{ inputs.version }}"
+            TAG="v${RAW_VER#v}"
+            NOTES="${{ inputs.notes }}"
+            if [ "${{ inputs.force_update }}" = "true" ]; then
+              NOTES="${NOTES}\n[FORCE_UPDATE]"
+            fi
+          else
+            TAG="${GITHUB_REF_NAME}"
+            NOTES="تحديث جديد لتطبيق أكاديمية CLAVA (${TAG})."
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          {
+            echo "notes<<EOF"
+            echo -e "${NOTES}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release with OTA bundle
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "تحديث CLAVA ${{ steps.meta.outputs.tag }}"
+          body: ${{ steps.meta.outputs.notes }}
+          files: clava-web-bundle.zip

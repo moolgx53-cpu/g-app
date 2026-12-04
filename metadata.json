@@ -1,0 +1,7 @@
+{
+  "name": "أكاديمية CLAVA للجمباز",
+  "description": "تطبيق متكامل لإدارة أكاديمية CLAVA، متابعة اللاعبين، والتواصل مع أولياء الأمور.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

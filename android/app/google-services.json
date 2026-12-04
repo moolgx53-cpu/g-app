@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "912610561088",
+    "project_id": "clava-academy-c1040",
+    "storage_bucket": "clava-academy-c1040.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:912610561088:android:ab1266d4068f06867e63a5",
+        "android_client_info": {
+          "package_name": "com.clava.academy"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBDLtFFlzz-2KrquClnopPBZlpJsHItFiM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
