@@ -180,6 +180,8 @@ declare global {
       clearUserContext?: () => void;
       areNotificationsEnabled?: () => boolean;
       openNotificationSettings?: () => void;
+      isNotificationSoundEnabled?: () => boolean;
+      openNotificationChannelSettings?: () => void;
       getAppVersionInfo?: () => string;
       confirmOtaLoaded?: () => void;
       startOtaUpdate?: (zipUrl: string, version: string) => void;

@@ -56,7 +56,7 @@ jobs:
             fi
           else
             TAG="${GITHUB_REF_NAME}"
-            NOTES="تحديث جديد لتطبيق أكاديمية CLAVA (${TAG})."
+            NOTES="تحديث جديد لتطبيق أكاديمية ORIANA (${TAG})."
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           {
@@ -69,6 +69,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: "تحديث CLAVA ${{ steps.meta.outputs.tag }}"
+          name: "تحديث ORIANA ${{ steps.meta.outputs.tag }}"
           body: ${{ steps.meta.outputs.notes }}
-          files: clava-web-bundle.zip
+          files: oriana-web-bundle.zip

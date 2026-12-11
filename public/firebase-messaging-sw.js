@@ -1,3 +1,11 @@
+self.addEventListener('install', () => {
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(self.clients.claim());
+});
+
 importScripts('https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging-compat.js');
 
@@ -23,7 +31,7 @@ messaging.onBackgroundMessage((payload) => {
   
   const notificationTitle = payload.notification?.title || payload.data?.title;
   const notificationBody = payload.notification?.body || payload.data?.body;
-  const notificationIcon = payload.notification?.icon || payload.data?.icon || '/clava-logo.png';
+  const notificationIcon = payload.notification?.icon || payload.data?.icon || '/oriana-icon.png';
 
   // If there is no title or body in either notification or data, stop.
   if (!notificationTitle || !notificationBody) return;
@@ -31,11 +39,13 @@ messaging.onBackgroundMessage((payload) => {
   const notificationOptions = {
     body: notificationBody,
     icon: notificationIcon,
-    badge: '/clava-logo.png', // Android badge icon
+    badge: '/oriana-icon.png', // Android badge icon
     vibrate: [200, 100, 200],
+    silent: false,
+    renotify: true,
     data: payload.data, // Pass the data object along
     // Add actions or tag if needed
-    tag: payload.data?.tag || 'default-tag'
+    tag: payload.data?.notifId || payload.data?.tag || ('oriana-' + Date.now())
   };
 
   self.registration.showNotification(notificationTitle, notificationOptions);

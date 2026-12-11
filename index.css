@@ -6,6 +6,16 @@ body {
   font-family: 'Cairo', sans-serif;
   background-color: #f3f4f6;
   overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+.pt-safe {
+  padding-top: max(2rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* Dark mode body fix */
@@ -77,4 +87,99 @@ body {
 }
 .animate-pop-in {
   animation: pop-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes float-ember {
+  0%, 100% { transform: translateY(0px) translateX(0px) scale(0.9); opacity: 0.2; }
+  50% { transform: translateY(-22px) translateX(6px) scale(1.15); opacity: 0.8; }
+}
+.animate-float-ember {
+  animation: float-ember var(--ember-duration, 8s) ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes shimmer-sweep {
+  0% { transform: translateX(-140%) skewX(-18deg); }
+  45%, 100% { transform: translateX(220%) skewX(-18deg); }
+}
+.animate-shimmer-sweep {
+  animation: shimmer-sweep 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes card-rise {
+  0% { opacity: 0; transform: translateY(18px) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-card-rise {
+  animation: card-rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.oriana-spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    340px circle at var(--spot-x, 50%) var(--spot-y, 20%),
+    rgba(254, 216, 82, 0.085),
+    rgba(240, 101, 72, 0.04) 40%,
+    transparent 70%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Login screen viewport lock (prevent vertical/horizontal scroll & bounce) */
+html.login-no-scroll,
+body.login-no-scroll {
+  overflow: hidden !important;
+  height: 100% !important;
+  overscroll-behavior: none !important;
+  touch-action: manipulation;
+}
+
+.login-screen-lock {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.login-safe-container {
+  padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+.login-hero-logo {
+  width: clamp(116px, 21dvh, 200px);
+  height: clamp(116px, 21dvh, 200px);
+}
+
+@media (max-height: 620px) {
+  .login-hero-logo {
+    width: clamp(88px, 17dvh, 128px);
+    height: clamp(88px, 17dvh, 128px);
+  }
+}
+
+@media (max-height: 520px) {
+  .login-hero-logo {
+    width: 64px;
+    height: 64px;
+    margin-bottom: 0;
+  }
+  .login-header-subtitle,
+  .login-footer {
+    display: none;
+  }
+}
+
+@media (max-height: 440px) {
+  .login-hero-logo {
+    display: none;
+  }
 }

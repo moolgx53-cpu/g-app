@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 clava-web-bundle.zip
+oriana-web-bundle.zip
+*.apk
+.netlify
+.firebase
 
 # Editor directories and files
 .vscode/*

@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Layout } from './components/Layout';
 import { UpdateModal } from './components/UpdateModal';
+import { IOSInstallPrompt } from './components/IOSInstallPrompt';
 import { HomeView } from './views/HomeView';
 import { ProgressView } from './views/ProgressView';
 import { ScheduleView } from './views/ScheduleView';
@@ -15,6 +16,7 @@ import { hashPassword, verifyPassword, stripSensitiveFields, isPasswordHashed } 
 import { getLocalISODate, isSameDayRecord, parseClassStartMinutes } from './utils/helpers';
 import { playNotificationChime, unlockNotificationAudio } from './utils/sound';
 import { checkForGitHubUpdate, getInstalledVersions, UpdateInfo } from './services/updateService';
+import { canRequestWebPush, isAndroidNative, isIOS } from './utils/pwa';
 import { AlertTriangle } from 'lucide-react';
 
 // ============================================================================
@@ -34,6 +36,7 @@ export default function App() {
   
   // Notifications
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [notificationsLoaded, setNotificationsLoaded] = useState(false);
   const [localReadIds, setLocalReadIds] = useState<string[]>([]); 
   
   // Refs for tracking notification sound logic
@@ -53,16 +56,19 @@ export default function App() {
   const [availableUpdate, setAvailableUpdate] = useState<UpdateInfo | null>(null);
   const [updateToast, setUpdateToast] = useState<string | null>(null);
   const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
+  const [webPushPermission, setWebPushPermission] = useState<'prompt' | 'granted' | 'denied' | 'unsupported'>('unsupported');
 
   const notifiedClassesRef = useRef<Set<string>>(new Set());
 
-  // --- Confirm OTA Load & Automatic GitHub Update Check ---
+  // --- Confirm OTA Load & Automatic GitHub Update Check (Android Native Only) ---
   useEffect(() => {
     try {
       window.Android?.confirmOtaLoaded?.();
     } catch {
       // ignore on web
     }
+
+    if (!isAndroidNative()) return;
 
     const timer = setTimeout(async () => {
       const res = await checkForGitHubUpdate();
@@ -83,6 +89,19 @@ export default function App() {
     if (isCheckingUpdate) return;
     setIsCheckingUpdate(true);
     try {
+      if (!isAndroidNative()) {
+        if ('serviceWorker' in navigator) {
+          try {
+            const reg = await navigator.serviceWorker.getRegistration();
+            await reg?.update();
+          } catch {
+            // ignore SW update errors
+          }
+        }
+        showUpdateToastMessage('أنت تستخدم أحدث إصدار من نسخة الويب ✅');
+        return;
+      }
+
       const res = await checkForGitHubUpdate();
       if (!res.configured) {
         showUpdateToastMessage('لم يتم ربط مستودع GitHub للتحديثات بعد.');
@@ -101,20 +120,22 @@ export default function App() {
   // --- Initialize & Unlock Audio ---
   useEffect(() => {
      const unlockAudio = () => {
-         unlockNotificationAudio()
-             .then((ok) => {
-                 if (ok) {
-                     document.removeEventListener('click', unlockAudio);
-                     document.removeEventListener('touchstart', unlockAudio);
-                 }
-             })
-             .catch(() => {});
+         unlockNotificationAudio().catch(() => {});
      };
+     const handleVisibility = () => {
+         if (!document.hidden) {
+             unlockAudio();
+         }
+     };
+     document.addEventListener('pointerdown', unlockAudio);
      document.addEventListener('click', unlockAudio);
      document.addEventListener('touchstart', unlockAudio);
+     document.addEventListener('visibilitychange', handleVisibility);
      return () => {
+         document.removeEventListener('pointerdown', unlockAudio);
          document.removeEventListener('click', unlockAudio);
          document.removeEventListener('touchstart', unlockAudio);
+         document.removeEventListener('visibilitychange', handleVisibility);
      };
   }, []);
 
@@ -150,6 +171,7 @@ export default function App() {
       setAllUsers([]);
       setAllClasses([]);
       setNotifications([]);
+      setNotificationsLoaded(false);
       setBranches([]);
       setTransactions([]);
       setAttendanceRecords([]);
@@ -235,6 +257,7 @@ export default function App() {
         db.collection("notifications").onSnapshot((snapshot) => {
           const notes = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as AppNotification));
           setNotifications(notes.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)));
+          setNotificationsLoaded(true);
           if (user.role === UserRole.ADMIN) {
             cleanupExpiredNotifications(notes);
           }
@@ -308,6 +331,35 @@ export default function App() {
     };
   }, [user?.id, user?.role, user?.branch]);
 
+  const registerWebPushToken = async (userId: string) => {
+    if (FIREBASE_VAPID_KEY === "ضع_مفتاح_VAPID_هنا") {
+      console.warn("⚠️ إشعارات الويب: لم يتم وضع مفتاح VAPID");
+      return;
+    }
+    if (!messaging) return;
+
+    let serviceWorkerRegistration: ServiceWorkerRegistration | undefined;
+    if ('serviceWorker' in navigator) {
+      try {
+        serviceWorkerRegistration = await navigator.serviceWorker.ready;
+      } catch {
+        // ignore SW ready failures
+      }
+    }
+
+    const currentToken = await messaging.getToken({
+      vapidKey: FIREBASE_VAPID_KEY,
+      serviceWorkerRegistration,
+    }).catch(err => console.log('An error occurred while retrieving token. ', err));
+
+    if (currentToken) {
+      await db.collection("users").doc(userId).set({
+        fcmToken: currentToken,
+        platform: isIOS() ? 'ios-pwa' : 'web',
+      }, { merge: true });
+    }
+  };
+
   // --- NOTIFICATIONS SETUP (Web & Native Bridge) ---
   useEffect(() => {
     if (!user) return;
@@ -350,21 +402,37 @@ export default function App() {
     // 3. Fallback for Web Push (Only if no Android Token present)
     const setupWebNotifications = async () => {
         try {
-            if ('Notification' in window && !storedAndroidToken && !window.Android) {
+            if (!storedAndroidToken && !window.Android) {
+                if (!canRequestWebPush()) {
+                    setWebPushPermission('unsupported');
+                    return;
+                }
+
+                if (Notification.permission === 'granted') {
+                    setWebPushPermission('granted');
+                    await registerWebPushToken(user.id);
+                    return;
+                }
+
+                if (Notification.permission === 'denied') {
+                    setWebPushPermission('denied');
+                    return;
+                }
+
+                // On iOS PWA, Safari requires Notification.requestPermission() inside a user tap gesture.
+                if (isIOS()) {
+                    setWebPushPermission('prompt');
+                    return;
+                }
+
                 const permission = await Notification.requestPermission();
                 if (permission === 'granted') {
-                    if (FIREBASE_VAPID_KEY === "ضع_مفتاح_VAPID_هنا") {
-                        console.warn("⚠️ إشعارات الويب: لم يتم وضع مفتاح VAPID");
-                        return;
-                    }
-
-                    if (!messaging) return;
-                    const currentToken = await messaging.getToken({ vapidKey: FIREBASE_VAPID_KEY })
-                        .catch(err => console.log('An error occurred while retrieving token. ', err));
-
-                    if (currentToken) {
-                        await db.collection("users").doc(user.id).set({ fcmToken: currentToken, platform: 'web' }, { merge: true });
-                    }
+                    setWebPushPermission('granted');
+                    await registerWebPushToken(user.id);
+                } else if (permission === 'denied') {
+                    setWebPushPermission('denied');
+                } else {
+                    setWebPushPermission('prompt');
                 }
             }
         } catch (error) { console.log('Unable to get permission to notify.', error); }
@@ -377,6 +445,23 @@ export default function App() {
     };
   }, [user?.id]);
 
+  const handleEnableWebPush = async () => {
+    if (!user || !canRequestWebPush()) return;
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission === 'granted') {
+        await registerWebPushToken(user.id);
+        setWebPushPermission('granted');
+        showUpdateToastMessage('تم تفعيل الإشعارات بنجاح 🔔');
+      } else if (permission === 'denied') {
+        setWebPushPermission('denied');
+        showUpdateToastMessage('تم رفض إذن الإشعارات — يمكنك تفعيله من إعدادات الجهاز.');
+      }
+    } catch (error) {
+      console.log('Unable to request notification permission.', error);
+    }
+  };
+
   // Handle Web Foreground Messages
   useEffect(() => {
       if (!messaging) return;
@@ -387,11 +472,17 @@ export default function App() {
           const hasContent = payload.notification || payload.data;
           
           if (hasContent) {
-              const title = payload.notification?.title || payload.data?.title || 'أكاديمية CLAVA';
+              const title = payload.notification?.title || payload.data?.title || 'أكاديمية ORIANA';
               const body = payload.notification?.body || payload.data?.body || '';
               const notifId = payload.data?.notifId || '';
               if (window.Android?.showNotification && body) {
                   window.Android.showNotification(title, body, notifId);
+                  const hasNativeChannelSound =
+                      typeof window.Android.isNotificationSoundEnabled === 'function' &&
+                      window.Android.isNotificationSoundEnabled();
+                  if (!hasNativeChannelSound) {
+                      playNotificationChime();
+                  }
               } else {
                   playNotificationChime();
               }
@@ -402,7 +493,7 @@ export default function App() {
 
   // --- Notification Sound & Alert Logic (In-App) ---
   useEffect(() => {
-    if (notifications.length === 0) return;
+    if (!notificationsLoaded) return;
 
     if (isFirstLoadRef.current) {
         notifications.forEach(n => prevNotificationIdsRef.current.add(n.id));
@@ -412,12 +503,13 @@ export default function App() {
 
     const newNotifications = notifications.filter(n => !prevNotificationIdsRef.current.has(n.id));
 
-    if (newNotifications.length > 0 && prevNotificationIdsRef.current.size > 0 && user) {
-        const relevantNew = newNotifications.filter(n => 
-            n.target === 'ALL' || 
-            n.target === user.role || 
-            n.target === user.id || 
-            (user.branch && n.target === user.branch)
+    if (newNotifications.length > 0 && user) {
+        const relevantNew = newNotifications.filter(n =>
+            (n.target === 'ALL' ||
+                n.target === user.role ||
+                n.target === user.id ||
+                (user.branch && n.target === user.branch)) &&
+            !(n.readBy && n.readBy.includes(user.id))
         );
 
         if (relevantNew.length > 0) {
@@ -425,18 +517,31 @@ export default function App() {
                 relevantNew.forEach((n) => {
                     window.Android?.showNotification?.(n.title, n.message, n.id);
                 });
+                const hasNativeChannelSound =
+                    typeof window.Android.isNotificationSoundEnabled === 'function' &&
+                    window.Android.isNotificationSoundEnabled();
+                if (!hasNativeChannelSound) {
+                    playNotificationChime();
+                }
             } else {
                 playNotificationChime();
                 if ('Notification' in window && Notification.permission === 'granted') {
                     relevantNew.forEach((n) => {
+                        const notifOptions: NotificationOptions & { renotify?: boolean } = {
+                            body: n.message,
+                            icon: '/oriana-icon.png',
+                            tag: n.id,
+                            silent: false,
+                            renotify: true
+                        };
                         if (navigator.serviceWorker?.ready) {
                             navigator.serviceWorker.ready
-                                .then((reg) => reg.showNotification(n.title, { body: n.message, icon: '/clava-logo.png', tag: n.id }))
+                                .then((reg) => reg.showNotification(n.title, notifOptions))
                                 .catch(() => {
-                                    try { new Notification(n.title, { body: n.message, icon: '/clava-logo.png', tag: n.id }); } catch {}
+                                    try { new Notification(n.title, notifOptions); } catch {}
                                 });
                         } else {
-                            try { new Notification(n.title, { body: n.message, icon: '/clava-logo.png', tag: n.id }); } catch {}
+                            try { new Notification(n.title, notifOptions); } catch {}
                         }
                     });
                 }
@@ -445,7 +550,7 @@ export default function App() {
     }
     notifications.forEach(n => prevNotificationIdsRef.current.add(n.id));
 
-  }, [notifications, user]);
+  }, [notifications, notificationsLoaded, user]);
 
   const cleanupExpiredNotifications = async (notes: AppNotification[]) => {
       if (!notes.length || user?.role !== UserRole.ADMIN) return;
@@ -619,6 +724,7 @@ export default function App() {
   const handleLogin = (u: User) => {
     prevNotificationIdsRef.current = new Set();
     isFirstLoadRef.current = true;
+    setNotificationsLoaded(false);
     setUser(stripSensitiveFields(u));
     if (u.role === UserRole.ADMIN) setActiveTab('admin_dash');
     else if (u.role === UserRole.COACH) setActiveTab('coach_dash');
@@ -631,6 +737,7 @@ export default function App() {
     setShowConfetti(false);
     prevNotificationIdsRef.current = new Set();
     isFirstLoadRef.current = true;
+    setNotificationsLoaded(false);
   };
 
   const sanitizeData = (data: any): any => {
@@ -762,8 +869,8 @@ export default function App() {
           title: n.title,
           body: n.message,
           notifId: n.id,
-          channelId: "clava_alerts_v2",
-          sound: "default",
+          channelId: "clava_alerts_v3",
+          sound: "clava_notification",
           priority: "high"
         };
 
@@ -931,7 +1038,27 @@ export default function App() {
         </div>
     );
     
-    if (loading) return <div className="min-h-screen flex items-center justify-center bg-violet-900 text-white">جاري التحميل...</div>;
+    if (loading) return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-[#12071E] via-[#1E0C34] to-[#2D1148] text-white p-6">
+        <img
+          src="/oriana-logo-animated.webp"
+          alt="ORIANA Academy"
+          style={{
+            maskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 99%)',
+            WebkitMaskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 99%)',
+          }}
+          className="w-56 h-56 object-contain mb-3"
+          onError={(e) => {
+            const img = e.currentTarget;
+            if (!img.dataset.fallbackApplied) {
+              img.dataset.fallbackApplied = '1';
+              img.src = '/oriana-logo-dark.png';
+            }
+          }}
+        />
+        <p className="text-sm font-bold text-purple-200/90 animate-pulse">جاري التحميل...</p>
+      </div>
+    );
     if (!user) return <LoginView onLogin={handleLogin} onAuthenticate={authenticateUser} onBiometricAuthenticate={authenticateBiometric} />;
     
     if (user.isTempPassword) {
@@ -956,7 +1083,9 @@ export default function App() {
         onNotificationClick: handleNotificationClick,
         onCheckUpdate: handleManualCheckUpdate,
         isCheckingUpdate,
-        appVersion: getInstalledVersions().webVersion
+        appVersion: getInstalledVersions().webVersion,
+        showWebPushPrompt: webPushPermission === 'prompt',
+        onEnableWebPush: handleEnableWebPush
     };
     
     return (
@@ -985,6 +1114,7 @@ export default function App() {
         </div>
       )}
       {renderContent()}
+      <IOSInstallPrompt />
     </>
   );
 }

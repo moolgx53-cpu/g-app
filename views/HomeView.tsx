@@ -204,10 +204,10 @@ export const HomeView: React.FC<HomeViewProps> = ({ user, view, attendanceRecord
                   blob = await response.blob();
               }
 
-              const file = new File([blob], `clava_img_${Date.now()}.jpg`, { type: blob.type });
+              const file = new File([blob], `oriana_img_${Date.now()}.jpg`, { type: blob.type });
               const data = {
                   files: [file],
-                  title: 'صورة من تطبيق CLAVA',
+                  title: 'صورة من تطبيق ORIANA',
               };
 
               // Safe check for canShare
@@ -232,7 +232,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ user, view, attendanceRecord
 
           const link = document.createElement('a');
           link.href = blobUrl;
-          link.download = `clava_img_${Date.now()}.jpg`;
+          link.download = `oriana_img_${Date.now()}.jpg`;
           document.body.appendChild(link);
           link.click();
           document.body.removeChild(link);

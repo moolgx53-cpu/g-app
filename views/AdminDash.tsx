@@ -219,7 +219,7 @@ export const AdminDash: React.FC<AdminDashProps> = ({
             const roleGreeting = isMember ? 'بطل' : newUserRole === UserRole.ADMIN ? 'أدمن' : 'كابتن';
             onSendNotification({
                 id: generateUniqueId(`welcome_${newUser.id}`),
-                title: 'مرحباً بك في CLAVA! 👋',
+                title: 'مرحباً بك في ORIANA! 👋',
                 message: `أهلاً بك يا ${roleGreeting} ${cleanName} في العائلة! نتمنى لك رحلة موفقة معنا.`,
                 target: newUser.id,
                 date: getLocalISODate(),
@@ -233,11 +233,11 @@ export const AdminDash: React.FC<AdminDashProps> = ({
         
         let message = "";
         if (isMember) {
-            message = `👋 أهلاً بك يا بطل ${cleanName} في أكاديمية CLAVA!\n\n📱 لقد تم إنشاء حسابك بنجاح على التطبيق.\n\n🔑 *بيانات الدخول:*\nرقم الهاتف: ${cleanPhone}\nكلمة المرور المؤقتة: ${tempPassword}\n\nرابط التطبيق: https://fluffy-gecko-ff31c9.netlify.app/\n\nنتمنى لك رحلة رياضية ممتعة! 🤸‍♂️✨`;
+            message = `👋 أهلاً بك يا بطل ${cleanName} في أكاديمية ORIANA!\n\n📱 لقد تم إنشاء حسابك بنجاح على التطبيق.\n\n🔑 *بيانات الدخول:*\nرقم الهاتف: ${cleanPhone}\nكلمة المرور المؤقتة: ${tempPassword}\n\nرابط التطبيق: https://fluffy-gecko-ff31c9.netlify.app/\n\nنتمنى لك رحلة رياضية ممتعة! 🤸‍♂️✨`;
         } else if (newUserRole === UserRole.ADMIN) {
-            message = `👋 مرحباً ${cleanName}!\n\nتم تفعيل حساب الإدارة الخاص بك في نظام أكاديمية CLAVA للجمباز.\n\n🔑 *بيانات الدخول:*\nرقم الهاتف: ${cleanPhone}\nكلمة المرور المؤقتة: ${tempPassword}\n\nرابط التطبيق: https://fluffy-gecko-ff31c9.netlify.app/\n\nبالتوفيق! 🛡️`;
+            message = `👋 مرحباً ${cleanName}!\n\nتم تفعيل حساب الإدارة الخاص بك في نظام أكاديمية ORIANA للجمباز.\n\n🔑 *بيانات الدخول:*\nرقم الهاتف: ${cleanPhone}\nكلمة المرور المؤقتة: ${tempPassword}\n\nرابط التطبيق: https://fluffy-gecko-ff31c9.netlify.app/\n\nبالتوفيق! 🛡️`;
         } else {
-            message = `👋 مرحباً كابتن ${cleanName}!\n\nيسعدنا انضمامك لفريق CLAVA للجمباز.\n\n📱 تم تفعيل حساب المدرب الخاص بك.\n\n🔑 *بيانات الدخول:*\nرقم الهاتف: ${cleanPhone}\nكلمة المرور المؤقتة: ${tempPassword}\n\nرابط التطبيق: https://fluffy-gecko-ff31c9.netlify.app/\n\nبالتوفيق في مهامك! 💪`;
+            message = `👋 مرحباً كابتن ${cleanName}!\n\nيسعدنا انضمامك لفريق ORIANA للجمباز.\n\n📱 تم تفعيل حساب المدرب الخاص بك.\n\n🔑 *بيانات الدخول:*\nرقم الهاتف: ${cleanPhone}\nكلمة المرور المؤقتة: ${tempPassword}\n\nرابط التطبيق: https://fluffy-gecko-ff31c9.netlify.app/\n\nبالتوفيق في مهامك! 💪`;
         }
 
         window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`, '_blank');
@@ -799,7 +799,7 @@ export const AdminDash: React.FC<AdminDashProps> = ({
       const generateCoachReport = (coach: User) => {
           const summary = calculateCoachSalarySummary(coach, transactions, currentMonthKey);
           const classCount = getMonthlyClassCount(coach.id);
-          let reportText = `*📄 تقرير راتب كابتن ${coach.name} (${currentMonthKey}) - أكاديمية CLAVA*\n\n`;
+          let reportText = `*📄 تقرير راتب كابتن ${coach.name} (${currentMonthKey}) - أكاديمية ORIANA*\n\n`;
           reportText += `👤 *الراتب الأساسي:* ${summary.baseSalary} ج.م\n`;
           if (summary.classFees > 0) reportText += `🏋️ *بدل الحصص:* ${summary.classFees} ج.م\n`;
           reportText += `📅 *عدد الحصص المنجزة:* ${classCount}\n`;
@@ -810,7 +810,7 @@ export const AdminDash: React.FC<AdminDashProps> = ({
           return reportText;
       };
       const shareCoachReport = (coach: User) => { const report = generateCoachReport(coach); const waPhone = formatEgyptWhatsAppPhone(coach.phone); window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(report)}`, '_blank'); };
-      const shareFullReport = () => { let reportText = `*📄 تقرير الرواتب المجمع (${currentMonthKey}) - أكاديمية CLAVA*\n\n`; coaches.forEach(coach => { reportText += generateCoachReport(coach) + "\n\n"; }); window.open(`https://wa.me/?text=${encodeURIComponent(reportText)}`, '_blank'); };
+      const shareFullReport = () => { let reportText = `*📄 تقرير الرواتب المجمع (${currentMonthKey}) - أكاديمية ORIANA*\n\n`; coaches.forEach(coach => { reportText += generateCoachReport(coach) + "\n\n"; }); window.open(`https://wa.me/?text=${encodeURIComponent(reportText)}`, '_blank'); };
       return (
         <div className={modalOverlayClass} onClick={() => setShowSalaryReport(false)}>
             <div className="bg-white dark:bg-dark-800 rounded-[2rem] p-6 w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col animate-pop-in shadow-[0_0_50px_-12px_rgb(124,58,237,0.25)] border border-white/50 dark:border-dark-700" onClick={e => e.stopPropagation()}>

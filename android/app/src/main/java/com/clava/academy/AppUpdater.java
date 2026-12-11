@@ -214,7 +214,7 @@ public final class AppUpdater {
                     throw new IOException("تعذر إنشاء مجلد التحديثات");
                 }
 
-                File apkFile = new File(updatesDir, "clava-update.apk");
+                File apkFile = new File(updatesDir, "oriana-update.apk");
                 if (apkFile.exists()) {
                     //noinspection ResultOfMethodCallIgnored
                     apkFile.delete();
@@ -329,7 +329,7 @@ public final class AppUpdater {
             conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(20000);
             conn.setReadTimeout(30000);
-            conn.setRequestProperty("User-Agent", "ClavaApp-Updater");
+            conn.setRequestProperty("User-Agent", "OrianaApp-Updater");
             conn.connect();
 
             int code = conn.getResponseCode();

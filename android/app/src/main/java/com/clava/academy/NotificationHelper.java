@@ -4,6 +4,7 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -12,22 +13,44 @@ import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
 import android.text.TextUtils;
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 public final class NotificationHelper {
 
-    public static final String CHANNEL_ID = "clava_alerts_v2";
-    public static final String LEGACY_CHANNEL_ID = "clava_push_alerts_channel";
+    public static final String CHANNEL_ID = "clava_alerts_v3";
+    private static final String[] LEGACY_CHANNEL_IDS = new String[]{
+            "clava_push_alerts_channel",
+            "clava_alerts_v2"
+    };
     public static final String PREFS_NAME = "ClavaPrefs";
     private static final String KEY_SHOWN_NOTIF_IDS = "shown_notif_ids";
     private static final int MAX_SHOWN_IDS = 80;
     private static final long[] VIBRATION_PATTERN = new long[]{0, 300, 150, 300};
 
     private NotificationHelper() {}
+
+    public static Uri getNotificationSoundUri(Context context) {
+        if (context != null) {
+            try {
+                return Uri.parse(
+                        ContentResolver.SCHEME_ANDROID_RESOURCE
+                                + "://"
+                                + context.getPackageName()
+                                + "/"
+                                + R.raw.clava_notification
+                );
+            } catch (Exception ignored) {}
+        }
+        Uri ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        if (ringtoneUri != null) return ringtoneUri;
+        return Settings.System.DEFAULT_NOTIFICATION_URI;
+    }
 
     public static void ensureChannel(Context context) {
         if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
@@ -36,16 +59,15 @@ public final class NotificationHelper {
                 (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (notificationManager == null) return;
 
-        try {
-            if (notificationManager.getNotificationChannel(LEGACY_CHANNEL_ID) != null) {
-                notificationManager.deleteNotificationChannel(LEGACY_CHANNEL_ID);
-            }
-        } catch (Exception ignored) {}
+        for (String legacyId : LEGACY_CHANNEL_IDS) {
+            try {
+                if (notificationManager.getNotificationChannel(legacyId) != null) {
+                    notificationManager.deleteNotificationChannel(legacyId);
+                }
+            } catch (Exception ignored) {}
+        }
 
-        NotificationChannel existing = notificationManager.getNotificationChannel(CHANNEL_ID);
-        if (existing != null) return;
-
-        Uri soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        Uri soundUri = getNotificationSoundUri(context);
         AudioAttributes audioAttributes = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -53,19 +75,38 @@ public final class NotificationHelper {
 
         NotificationChannel channel = new NotificationChannel(
                 CHANNEL_ID,
-                "إشعارات أكاديمية CLAVA",
+                "إشعارات أكاديمية ORIANA",
                 NotificationManager.IMPORTANCE_HIGH
         );
-        channel.setDescription("تنبيهات وإشعارات أكاديمية CLAVA للجمباز");
+        channel.setDescription("تنبيهات وإشعارات أكاديمية ORIANA للجمباز");
         channel.enableLights(true);
         channel.setLightColor(Color.MAGENTA);
         channel.enableVibration(true);
         channel.setVibrationPattern(VIBRATION_PATTERN);
-        channel.setSound(soundUri, audioAttributes);
+        if (soundUri != null) {
+            channel.setSound(soundUri, audioAttributes);
+        }
         channel.setShowBadge(true);
         channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
 
         notificationManager.createNotificationChannel(channel);
+    }
+
+    public static boolean isNotificationSoundEnabled(Context context) {
+        if (context == null || !NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            return false;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            ensureChannel(context);
+            NotificationManager notificationManager =
+                    (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (notificationManager == null) return false;
+            NotificationChannel ch = notificationManager.getNotificationChannel(CHANNEL_ID);
+            return ch != null
+                    && ch.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT
+                    && ch.getSound() != null;
+        }
+        return true;
     }
 
     public static synchronized boolean markShownIfNew(Context context, String notifId) {
@@ -111,7 +152,7 @@ public final class NotificationHelper {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
-        Uri defaultSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        Uri soundUri = getNotificationSoundUri(context);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_notification)
@@ -119,13 +160,12 @@ public final class NotificationHelper {
                 .setContentText(body)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
                 .setAutoCancel(true)
-                .setSound(defaultSoundUri)
-                .setDefaults(NotificationCompat.DEFAULT_ALL)
+                .setSound(soundUri)
+                .setDefaults(NotificationCompat.DEFAULT_LIGHTS)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setVibrate(VIBRATION_PATTERN)
-                .setOnlyAlertOnce(true)
                 .setContentIntent(pendingIntent);
 
         NotificationManager notificationManager =

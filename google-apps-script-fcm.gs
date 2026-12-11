@@ -1,5 +1,5 @@
 /**
- * Google Apps Script Reference for CLAVA Academy (Sheets + FCM v1 Push Notifications)
+ * Google Apps Script Reference for ORIANA Academy (Sheets + FCM v1 Push Notifications)
  * ----------------------------------------------------------------------------------
  * Why this file exists:
  * Currently, the deployed Apps Script URL returns:
@@ -7,7 +7,7 @@
  *    https://www.googleapis.com/auth/script.external_request"
  *
  * How to fix it in 1 minute:
- * 1. Open script.google.com -> open your CLAVA project.
+ * 1. Open script.google.com -> open your ORIANA project.
  * 2. Project Settings -> Enable "Show 'appsscript.json' manifest file in editor".
  * 3. Ensure appsscript.json includes these oauthScopes:
  *    {
@@ -49,10 +49,11 @@ function doPost(e) {
     if (body.action === 'sendPushNotification') {
       const result = sendFcmNotifications(
         body.tokens || [],
-        body.title || 'أكاديمية CLAVA',
+        body.title || 'أكاديمية ORIANA',
         body.body || '',
         body.notifId || '',
-        body.channelId || 'clava_alerts_v2'
+        body.channelId || 'clava_alerts_v3',
+        body.sound || 'clava_notification'
       );
       return ContentService.createTextOutput(JSON.stringify({ result: 'ok', details: result }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -74,7 +75,7 @@ function doPost(e) {
   }
 }
 
-function sendFcmNotifications(tokens, title, body, notifId, channelId) {
+function sendFcmNotifications(tokens, title, body, notifId, channelId, sound) {
   if (!tokens || !tokens.length) return { sent: 0 };
 
   const accessToken = getFcmAccessToken();
@@ -100,8 +101,8 @@ function sendFcmNotifications(tokens, title, body, notifId, channelId) {
         android: {
           priority: 'HIGH',
           notification: {
-            channel_id: String(channelId || 'clava_alerts_v2'),
-            sound: 'default',
+            channel_id: String(channelId || 'clava_alerts_v3'),
+            sound: String(sound || 'clava_notification'),
             default_vibrate_timings: true,
             notification_priority: 'PRIORITY_MAX',
           },

@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const rootDir = process.cwd();
 const distDir = path.join(rootDir, 'dist');
-const outZip = path.join(rootDir, 'clava-web-bundle.zip');
+const outZip = path.join(rootDir, 'oriana-web-bundle.zip');
 
 if (!fs.existsSync(path.join(distDir, 'index.html'))) {
   console.error('❌ dist/index.html not found. Run `npm run build` first.');

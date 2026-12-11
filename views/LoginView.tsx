@@ -1,12 +1,22 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { User } from '../types';
-import { LogIn, Lock, Phone, Fingerprint } from 'lucide-react';
+import { LogIn, Lock, Phone, Fingerprint, Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-react';
+import { isAndroidNative, isIOS } from '../utils/pwa';
 
 interface LoginViewProps {
   onLogin: (user: User) => void;
   onAuthenticate: (phone: string, password: string) => Promise<{ user?: User; error?: string }>;
   onBiometricAuthenticate: (userId: string, phone: string, enrolledAt: number) => Promise<{ user?: User; error?: string }>;
 }
+
+const EMBERS = [
+  { top: '16%', left: '18%', size: 'w-1.5 h-1.5', color: 'bg-[#FED852]', duration: '7.5s', delay: '0s' },
+  { top: '24%', right: '16%', size: 'w-1 h-1', color: 'bg-[#FB840A]', duration: '9s', delay: '1.2s' },
+  { top: '42%', left: '12%', size: 'w-1 h-1', color: 'bg-[#F06548]', duration: '8.5s', delay: '2.1s' },
+  { top: '68%', right: '14%', size: 'w-1.5 h-1.5', color: 'bg-[#FAC230]', duration: '10.5s', delay: '0.8s' },
+  { bottom: '18%', left: '24%', size: 'w-1 h-1', color: 'bg-[#C54370]', duration: '9.5s', delay: '1.7s' },
+  { top: '12%', right: '32%', size: 'w-1 h-1', color: 'bg-[#FED852]', duration: '11s', delay: '2.8s' },
+];
 
 export const LoginView: React.FC<LoginViewProps> = ({
   onLogin,
@@ -15,11 +25,26 @@ export const LoginView: React.FC<LoginViewProps> = ({
 }) => {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [logoMode, setLogoMode] = useState<'video' | 'webp' | 'png' | 'text'>(() =>
+    isIOS() ? 'webp' : 'video'
+  );
 
   const phoneInputRef = useRef<HTMLInputElement>(null);
   const passwordInputRef = useRef<HTMLInputElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    document.documentElement.classList.add('login-no-scroll');
+    document.body.classList.add('login-no-scroll');
+    return () => {
+      document.documentElement.classList.remove('login-no-scroll');
+      document.body.classList.remove('login-no-scroll');
+    };
+  }, []);
 
   useEffect(() => {
     // Purge any legacy plaintext password stored by older versions
@@ -109,95 +134,271 @@ export const LoginView: React.FC<LoginViewProps> = ({
     }
   };
 
+  const handleCardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const card = cardRef.current;
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--spot-x', `${e.clientX - rect.left}px`);
+    card.style.setProperty('--spot-y', `${e.clientY - rect.top}px`);
+  };
+
   return (
-    <div className="fixed inset-0 h-screen w-screen flex flex-col items-center justify-center p-6 overflow-hidden bg-gradient-to-b from-[#1a0b2e] via-[#2e1065] to-[#4c1d95]">
+    <div className="login-screen-lock bg-[#12071E] text-white">
+      {/* Oriana Sunset Dawn Atmospheric Background */}
+      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-gradient-to-b from-[#12071E] via-[#1E0C34] to-[#2D1148]">
+        {/* Ambient Plum & Coral Orbs */}
+        <div className="absolute bottom-[-12%] -right-[15%] w-[65%] h-[55%] bg-[#79377F] rounded-full blur-[120px] opacity-25" />
+        <div className="absolute bottom-[5%] -left-[18%] w-[55%] h-[45%] bg-[#F06548] rounded-full blur-[125px] opacity-15" />
 
-      {/* Animated Galaxy Effects */}
-      <div className="absolute inset-0 overflow-hidden z-0 pointer-events-none">
-         <div className="absolute -top-[20%] -left-[20%] w-[70%] h-[70%] bg-violet-600 rounded-full blur-[120px] opacity-20 animate-pulse"></div>
-         <div className="absolute top-[30%] -right-[20%] w-[60%] h-[60%] bg-fuchsia-600 rounded-full blur-[100px] opacity-20 animate-pulse delay-1000"></div>
-         <div className="absolute -bottom-[10%] left-[20%] w-[50%] h-[50%] bg-indigo-600 rounded-full blur-[120px] opacity-30"></div>
+        {/* Delicate Horizon Arc Echoing the Oriana Mark */}
+        <svg
+          viewBox="0 0 1440 240"
+          preserveAspectRatio="none"
+          className="absolute top-[31%] left-0 w-full h-44 opacity-30"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="orianaHorizonStroke" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#4F2765" stopOpacity="0" />
+              <stop offset="20%" stopColor="#942D74" stopOpacity="0.65" />
+              <stop offset="38%" stopColor="#F06548" stopOpacity="0.85" />
+              <stop offset="50%" stopColor="#FED852" stopOpacity="0.95" />
+              <stop offset="62%" stopColor="#F06548" stopOpacity="0.85" />
+              <stop offset="80%" stopColor="#942D74" stopOpacity="0.65" />
+              <stop offset="100%" stopColor="#4F2765" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M0,190 Q720,40 1440,190"
+            fill="none"
+            stroke="url(#orianaHorizonStroke)"
+            strokeWidth="2"
+          />
+        </svg>
 
-         <div className="absolute top-10 left-10 w-1 h-1 bg-white rounded-full opacity-80 animate-twinkle"></div>
-         <div className="absolute top-40 right-20 w-1.5 h-1.5 bg-white rounded-full opacity-60 animate-twinkle delay-700"></div>
-         <div className="absolute bottom-20 left-1/3 w-1 h-1 bg-white rounded-full opacity-70 animate-twinkle delay-300"></div>
+        {/* Floating Golden & Coral Embers */}
+        {EMBERS.map((ember, idx) => (
+          <span
+            key={idx}
+            className={`absolute rounded-full ${ember.size} ${ember.color} animate-float-ember shadow-[0_0_8px_currentColor]`}
+            style={
+              {
+                top: ember.top,
+                bottom: ember.bottom,
+                left: ember.left,
+                right: ember.right,
+                animationDelay: ember.delay,
+                '--ember-duration': ember.duration,
+              } as React.CSSProperties
+            }
+          />
+        ))}
+
+        {/* Subtle Film Grain to Smooth Gradients */}
+        <svg className="absolute inset-0 w-full h-full opacity-[0.035]" aria-hidden="true">
+          <filter id="orianaNoiseFilter">
+            <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch" />
+          </filter>
+          <rect width="100%" height="100%" filter="url(#orianaNoiseFilter)" />
+        </svg>
       </div>
 
-      <div className="w-full max-w-sm relative z-10 flex flex-col max-h-screen">
-
-        {/* Logo Section */}
-        <div className="flex flex-col items-center mb-6 shrink-0">
-          <div className="relative w-32 h-32 mb-4 group">
-             <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-violet-500 to-fuchsia-500 blur-md opacity-40 group-hover:opacity-60 transition-opacity duration-500"></div>
-             <div className="absolute -inset-1 rounded-full border border-white/20 border-t-white/50 animate-spin-slow"></div>
-             <div className="relative w-full h-full rounded-full bg-white/10 backdrop-blur-md border border-white/20 shadow-2xl overflow-hidden flex items-center justify-center p-4">
-                <img
-                  src="/clava-logo.png"
-                  alt="CLAVA Logo"
-                  className="w-full h-full object-contain drop-shadow-lg transform group-hover:scale-105 transition-transform duration-500"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                    e.currentTarget.parentElement!.innerHTML = '<div class="text-center"><span class="text-3xl font-bold text-white tracking-tighter">CL<br/>AVA</span></div>';
-                  }}
-                />
-             </div>
-          </div>
-          <h1 className="text-2xl font-bold text-white mb-1 tracking-wide drop-shadow-lg font-['Cairo']">أكاديمية CLAVA</h1>
-        </div>
-
-        {/* Login Form */}
-        <div className="bg-white/5 backdrop-blur-xl rounded-[30px] p-6 shadow-2xl border border-white/10 relative overflow-hidden shrink-0">
-          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-purple-400 to-transparent opacity-50"></div>
-
-          <form onSubmit={handleManualLogin} className="space-y-4 mt-2">
-            <div className="space-y-1">
-              <label className="text-xs text-purple-200 font-bold pr-2">رقم الهاتف</label>
-              <div className="relative group">
-                <div className="absolute right-4 top-3.5 text-purple-300 group-focus-within:text-white transition-colors"><Phone size={18} /></div>
-                <input ref={phoneInputRef} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full bg-black/20 border border-white/10 rounded-2xl px-4 py-3 pr-11 text-right text-lg tracking-wider text-white placeholder-white/20 focus:outline-none focus:bg-black/40 focus:border-purple-500/50 transition-all" placeholder="01xxxxxxxxx" dir="ltr" />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs text-purple-200 font-bold pr-2">كلمة المرور</label>
-              <div className="relative group">
-                <div className="absolute right-4 top-3.5 text-purple-300 group-focus-within:text-white transition-colors"><Lock size={18} /></div>
-                <input ref={passwordInputRef} type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-black/20 border border-white/10 rounded-2xl px-4 py-3 pr-11 text-right text-lg tracking-wider text-white placeholder-white/20 focus:outline-none focus:bg-black/40 focus:border-purple-500/50 transition-all" placeholder="••••••" dir="ltr" />
-              </div>
-            </div>
-
-            {error && (
-              <div className="bg-red-500/20 border border-red-500/30 p-2 rounded-xl flex items-center justify-center gap-2 animate-shake">
-                 <div className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse"></div>
-                 <span className="text-red-100 text-xs font-bold text-center">{error}</span>
-              </div>
+      {/* Main Centered Content */}
+      <div className="login-safe-container relative z-10 h-full w-full flex flex-col items-center justify-center px-5">
+        <div className="w-full max-w-[390px] flex flex-col items-center">
+          {/* Hero Animated Logo (Brand Name Already Inside the Logo) */}
+          <div className="login-hero-logo relative mb-1.5 -mt-1 flex items-center justify-center group select-none shrink-0">
+            {logoMode === 'video' && (
+              <video
+                src="/oriana-logo-animated.webm"
+                poster="/oriana-logo-dark.png"
+                autoPlay
+                loop
+                muted
+                playsInline
+                aria-label="ORIANA Academy Logo"
+                style={{
+                  maskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 99%)',
+                  WebkitMaskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 99%)',
+                }}
+                className="relative w-full h-full object-contain transform group-hover:scale-[1.03] transition-transform duration-500"
+                onError={() => setLogoMode('webp')}
+              />
             )}
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full bg-gradient-to-r from-fuchsia-600 to-violet-600 hover:from-fuchsia-500 hover:to-violet-500 text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-purple-900/40 transition-all active:scale-95 flex items-center justify-center gap-3 group mt-2 border border-white/10 disabled:opacity-60"
+            {logoMode === 'webp' && (
+              <img
+                src="/oriana-logo-animated.webp"
+                alt="ORIANA Academy Logo"
+                style={{
+                  maskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 99%)',
+                  WebkitMaskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 99%)',
+                }}
+                className="relative w-full h-full object-contain transform group-hover:scale-[1.03] transition-transform duration-500"
+                onError={() => setLogoMode('png')}
+              />
+            )}
+
+            {logoMode === 'png' && (
+              <img
+                src="/oriana-logo-dark.png"
+                alt="ORIANA Academy Logo"
+                style={{
+                  maskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 99%)',
+                  WebkitMaskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 99%)',
+                }}
+                className="relative w-full h-full object-contain transform group-hover:scale-[1.03] transition-transform duration-500"
+                onError={() => setLogoMode('text')}
+              />
+            )}
+
+            {logoMode === 'text' && (
+              <div className="relative text-center">
+                <span className="text-3xl font-extrabold tracking-[0.2em] bg-gradient-to-r from-[#FED852] via-[#FB840A] to-[#F06548] bg-clip-text text-transparent">
+                  ORIANA
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Liquid Obsidian Glass Login Card */}
+          <div className="w-full p-[1px] rounded-[28px] bg-gradient-to-b from-[#FED852]/35 via-[#F06548]/22 to-[#79377F]/35 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.7)] animate-card-rise">
+            <div
+              ref={cardRef}
+              onPointerMove={handleCardPointerMove}
+              className="oriana-spotlight-card relative w-full bg-[#160A26]/80 backdrop-blur-2xl rounded-[27px] p-5 sm:p-6 overflow-hidden"
             >
-              <span className="text-lg">{isSubmitting ? 'جاري التحقق...' : 'دخول'}</span>
-              {!isSubmitting && <LogIn size={20} className="group-hover:translate-x-[-2px] transition-transform" />}
-            </button>
+              {/* Top Specular Sunset Highlight */}
+              <div className="absolute top-0 inset-x-8 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#FED852]/70 to-transparent opacity-80 pointer-events-none" />
 
-            {/* Fingerprint Button */}
-            <div className="flex justify-center pt-2">
-               <button
-                  type="button"
-                  onClick={handleFingerprintClick}
+              {/* Clean Micro-Header */}
+              <div className="relative z-10 text-center mb-3.5 sm:mb-4">
+                <h2 className="text-lg font-extrabold text-white tracking-tight">تسجيل الدخول</h2>
+                <p className="login-header-subtitle text-xs text-[#E8C5D8]/70 mt-0.5">بوابة اللاعبين والمدربين والإدارة</p>
+              </div>
+
+              <form onSubmit={handleManualLogin} className="relative z-10 space-y-3 sm:space-y-3.5">
+                {/* Phone Input */}
+                <div className="space-y-1.5">
+                  <label htmlFor="login-phone" className="block text-xs font-bold text-[#F3D2E3]/85 pr-1">
+                    رقم الهاتف
+                  </label>
+                  <div className="relative group">
+                    <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[#C593B4] group-focus-within:text-[#FED852] transition-colors pointer-events-none">
+                      <Phone size={18} />
+                    </div>
+                    <input
+                      id="login-phone"
+                      ref={phoneInputRef}
+                      name="username"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="username"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      className="w-full bg-[#0C0416]/70 border border-white/10 rounded-2xl py-3 pr-11 pl-4 text-right text-base sm:text-lg tracking-wider text-white placeholder-white/25 focus:outline-none focus:bg-[#0C0416]/90 focus:border-[#FB840A]/75 focus:ring-4 focus:ring-[#FB840A]/15 transition-all"
+                      placeholder="01xxxxxxxxx"
+                      dir="ltr"
+                    />
+                  </div>
+                </div>
+
+                {/* Password Input with Show/Hide Toggle */}
+                <div className="space-y-1.5">
+                  <label htmlFor="login-password" className="block text-xs font-bold text-[#F3D2E3]/85 pr-1">
+                    كلمة المرور
+                  </label>
+                  <div className="relative group">
+                    <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[#C593B4] group-focus-within:text-[#FED852] transition-colors pointer-events-none">
+                      <Lock size={18} />
+                    </div>
+                    <input
+                      id="login-password"
+                      ref={passwordInputRef}
+                      name="password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full bg-[#0C0416]/70 border border-white/10 rounded-2xl py-3 pr-11 pl-11 text-right text-base sm:text-lg tracking-wider text-white placeholder-white/25 focus:outline-none focus:bg-[#0C0416]/90 focus:border-[#FB840A]/75 focus:ring-4 focus:ring-[#FB840A]/15 transition-all"
+                      placeholder="••••••"
+                      dir="ltr"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-[#C593B4]/80 hover:text-[#FED852] hover:bg-white/5 transition-colors"
+                    >
+                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Error Pill */}
+                {error && (
+                  <div className="bg-[#F06548]/15 border border-[#F06548]/40 px-3 py-2 rounded-2xl flex items-center justify-center gap-2 animate-shake">
+                    <AlertCircle size={15} className="text-[#FED852] shrink-0" />
+                    <span className="text-[#FFE4DF] text-xs font-bold text-center leading-relaxed">{error}</span>
+                  </div>
+                )}
+
+                {/* Oriana Sunset CTA Button */}
+                <button
+                  type="submit"
                   disabled={isSubmitting}
-                  className="p-4 rounded-full bg-white/5 border border-white/10 text-violet-300 hover:text-white hover:bg-white/10 hover:border-white/30 transition-all active:scale-95 group shadow-lg disabled:opacity-50"
-                  title="الدخول بالبصمة"
+                  className="relative w-full overflow-hidden rounded-2xl py-3 font-bold text-white bg-gradient-to-l from-[#FB840A] via-[#F06548] to-[#942D74] shadow-[0_12px_28px_-6px_rgba(240,101,72,0.5)] hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 group mt-1 border border-[#FED852]/25 disabled:opacity-60 disabled:hover:translate-y-0"
                 >
-                 <Fingerprint size={32} strokeWidth={1.5} className="group-hover:animate-pulse" />
-               </button>
-            </div>
+                  {!isSubmitting && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent animate-shimmer-sweep"
+                    />
+                  )}
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 size={19} className="animate-spin relative z-10" />
+                      <span className="text-base sm:text-lg relative z-10">جاري التحقق...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-base sm:text-lg relative z-10">دخول</span>
+                      <LogIn size={19} className="relative z-10 group-hover:-translate-x-0.5 transition-transform" />
+                    </>
+                  )}
+                </button>
 
-          </form>
+                {/* Android Native Biometric Login */}
+                {isAndroidNative() && Boolean(window.Android?.requestBiometricAuth) && (
+                  <div className="pt-1">
+                    <div className="flex items-center gap-3 mb-2">
+                      <span className="h-px flex-1 bg-gradient-to-r from-transparent to-white/10" />
+                      <span className="text-[11px] font-semibold text-[#E8C5D8]/55">أو الدخول بالبصمة</span>
+                      <span className="h-px flex-1 bg-gradient-to-l from-transparent to-white/10" />
+                    </div>
+                    <div className="flex justify-center">
+                      <button
+                        type="button"
+                        onClick={handleFingerprintClick}
+                        disabled={isSubmitting}
+                        className="p-2.5 rounded-full bg-white/[0.04] border border-white/15 text-[#F3D2E3] hover:text-[#FED852] hover:bg-[#FB840A]/10 hover:border-[#FED852]/50 transition-all active:scale-95 group shadow-[0_8px_24px_rgba(0,0,0,0.35)] disabled:opacity-50"
+                        title="الدخول بالبصمة"
+                        aria-label="الدخول بالبصمة"
+                      >
+                        <Fingerprint size={26} strokeWidth={1.6} className="group-hover:scale-105 transition-transform" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </form>
+            </div>
+          </div>
+
+          {/* Minimal Brand Footer */}
+          <p className="login-footer mt-3.5 sm:mt-4 text-center text-[#E8C5D8]/30 text-[10px] font-semibold tracking-[0.22em] shrink-0">
+            POWERED BY ORIANA SYSTEM • V 2.1
+          </p>
         </div>
-        <p className="mt-6 text-center text-purple-200/20 text-[9px] font-semibold tracking-widest shrink-0">POWERED BY CLAVA SYSTEM V 2.1</p>
       </div>
     </div>
   );

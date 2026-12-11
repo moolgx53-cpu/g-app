@@ -19,20 +19,31 @@ interface LayoutProps {
   onCheckUpdate?: () => void;
   isCheckingUpdate?: boolean;
   appVersion?: string;
+  showWebPushPrompt?: boolean;
+  onEnableWebPush?: () => void;
 }
 
-export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, user, notifications = [], onLogout, onMarkAsRead, onMarkAllAsRead, onNotificationClick, isDarkMode, toggleTheme, onCheckUpdate, isCheckingUpdate, appVersion }) => {
+export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, user, notifications = [], onLogout, onMarkAsRead, onMarkAllAsRead, onNotificationClick, isDarkMode, toggleTheme, onCheckUpdate, isCheckingUpdate, appVersion, showWebPushPrompt, onEnableWebPush }) => {
   const [showNotifications, setShowNotifications] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [androidNotifsDisabled, setAndroidNotifsDisabled] = useState(false);
+  const [androidSoundMuted, setAndroidSoundMuted] = useState(false);
+  const [webPushBannerDismissed, setWebPushBannerDismissed] = useState(false);
 
   useEffect(() => {
     const checkPermission = () => {
       if (window.Android && typeof window.Android.areNotificationsEnabled === 'function') {
         try {
-          setAndroidNotifsDisabled(!window.Android.areNotificationsEnabled());
+          const disabled = !window.Android.areNotificationsEnabled();
+          setAndroidNotifsDisabled(disabled);
+          if (!disabled && typeof window.Android.isNotificationSoundEnabled === 'function') {
+            setAndroidSoundMuted(!window.Android.isNotificationSoundEnabled());
+          } else {
+            setAndroidSoundMuted(false);
+          }
         } catch {
           setAndroidNotifsDisabled(false);
+          setAndroidSoundMuted(false);
         }
       }
     };
@@ -113,7 +124,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
       {previewImage && renderImagePreviewModal()}
 
       {/* Header Container */}
-      <header className="bg-gradient-to-r from-violet-900 to-fuchsia-900 text-white p-4 pt-8 rounded-b-3xl shadow-lg z-50 sticky top-0 relative">
+      <header className="bg-gradient-to-r from-violet-900 to-fuchsia-900 text-white p-4 pt-safe rounded-b-3xl shadow-lg z-50 sticky top-0 relative">
         <div className="flex justify-between items-center mb-2">
           {/* User Info */}
           <div className="flex items-center gap-3">
@@ -282,6 +293,43 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
           >
             <span>🔔 إشعارات الهاتف متوقفة لهذا التطبيق — اضغط هنا لتفعيل الإشعارات وصوت الرنين</span>
           </button>
+        )}
+        {!androidNotifsDisabled && androidSoundMuted && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              window.Android?.openNotificationChannelSettings?.();
+            }}
+            className="w-full mb-4 bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 rounded-2xl p-3 text-xs font-bold flex items-center justify-center gap-2 shadow-sm hover:bg-amber-100 dark:hover:bg-amber-900/50 transition"
+          >
+            <span>🔇 صوت نغمة الإشعارات متوقف من إعدادات الهاتف — اضغط هنا لتفعيل الصوت</span>
+          </button>
+        )}
+        {showWebPushPrompt && onEnableWebPush && !webPushBannerDismissed && (
+          <div className="w-full mb-4 bg-violet-50 dark:bg-violet-900/30 border border-violet-200 dark:border-violet-700 text-violet-900 dark:text-violet-100 rounded-2xl p-2.5 flex items-center gap-2 shadow-sm">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEnableWebPush();
+              }}
+              className="flex-1 text-xs font-bold text-right hover:opacity-85 transition"
+            >
+              <span>🔔 فعّل إشعارات الأكاديمية لتصلك تنبيهات الحصص والرسائل — اضغط للتفعيل</span>
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setWebPushBannerDismissed(true);
+              }}
+              aria-label="إغلاق"
+              className="text-violet-500 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-800/40 p-1 rounded-full transition shrink-0"
+            >
+              <X size={14} />
+            </button>
+          </div>
         )}
         {children}
       </main>

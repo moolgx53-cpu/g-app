@@ -2,9 +2,9 @@ import { Student, Product, ClassSession, Lead, User, UserRole, AppNotification, 
 
 // ============================================================================
 // ⚙️ إعدادات الإصدار والتحديثات الداخلية عبر GitHub Releases
-export const APP_VERSION = "1.0.0";
-export const APP_NATIVE_VERSION_CODE = 1;
-// عدّل السطر التالي إلى اسم حسابك والمستودع على GitHub مثل: "username/clava-app"
+export const APP_VERSION = "2.0.1";
+export const APP_NATIVE_VERSION_CODE = 2;
+// عدّل السطر التالي إلى اسم حسابك والمستودع على GitHub مثل: "username/oriana-app"
 export const GITHUB_UPDATE_REPO = "moolgx53-cpu/g-app";
 
 // ⚠️ ضع رابط Google Apps Script هنا

@@ -72,6 +72,7 @@ public class MainActivity extends BridgeActivity {
         WebSettings settings = wv.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
         wv.addJavascriptInterface(new WebAppInterface(), "Android");
     }
 
@@ -230,6 +231,31 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public boolean areNotificationsEnabled() {
             return NotificationManagerCompat.from(MainActivity.this).areNotificationsEnabled();
+        }
+
+        @JavascriptInterface
+        public boolean isNotificationSoundEnabled() {
+            return NotificationHelper.isNotificationSoundEnabled(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void openNotificationChannelSettings() {
+            runOnUiThread(() -> {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        NotificationHelper.ensureChannel(MainActivity.this);
+                        Intent intent = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())
+                                .putExtra(Settings.EXTRA_CHANNEL_ID, NotificationHelper.CHANNEL_ID);
+                        startActivity(intent);
+                    } else {
+                        openNotificationSettings();
+                    }
+                } catch (Exception e) {
+                    Log.w("MainActivity", "Unable to open channel notification settings", e);
+                    openNotificationSettings();
+                }
+            });
         }
 
         @JavascriptInterface

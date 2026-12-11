@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Clava App</string>
-    <string name="title_activity_main">Clava App</string>
+    <string name="app_name">Oriana Academy</string>
+    <string name="title_activity_main">Oriana Academy</string>
     <string name="package_name">com.clava.academy</string>
     <string name="custom_url_scheme">com.clava.academy</string>
 </resources>

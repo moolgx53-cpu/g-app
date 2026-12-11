@@ -153,6 +153,7 @@ export const checkForGitHubUpdate = async (repo: string = GITHUB_UPDATE_REPO): P
       : [];
 
     const otaAsset =
+      assets.find((a) => (a.name || '').toLowerCase() === 'oriana-web-bundle.zip') ||
       assets.find((a) => (a.name || '').toLowerCase() === 'clava-web-bundle.zip') ||
       assets.find((a) => (a.name || '').toLowerCase().endsWith('.zip'));
     const apkAsset = assets.find((a) => (a.name || '').toLowerCase().endsWith('.apk'));

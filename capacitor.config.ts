@@ -3,7 +3,7 @@ import { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.clava.academy',
-  appName: 'Clava App',
+  appName: 'Oriana Academy',
   webDir: 'dist',
   server: {
     androidScheme: 'https'
